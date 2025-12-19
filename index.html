@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Key System (Linkvertise)</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; margin: 50px; background: #1e1e1e; color: #fff; }
+        h1 { color: #00ff00; }
+        button { padding: 15px 30px; font-size: 18px; background: #007bff; color: white; border: none; cursor: pointer; margin: 10px; }
+        button:hover { background: #0056b3; }
+        input { padding: 10px; font-size: 18px; width: 400px; margin: 10px; }
+        .key { font-size: 24px; background: #333; padding: 20px; border: 2px solid #00ff00; display: inline-block; word-break: break-all; }
+        .error { color: red; font-size: 20px; }
+        .valid { color: #00ff00; }
+        .invalid { color: red; }
+        nav { margin: 20px; }
+        nav a { color: #00ff00; margin: 0 15px; font-size: 18px; }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <a href="#home">Home</a> |
+        <a href="#generate">Get Key</a> |
+        <a href="#validate">Validate Key</a>
+    </nav>
+
+    <div id="home">
+        <h1>Welcome to My Script Key System (Linkvertise)</h1>
+        <p>Complete the Linkvertise steps to get your key (valid for 24 hours).</p>
+        <button onclick="window.open('YOUR_LINKVERTISE_LINK_HERE', '_blank')">Get Key via Linkvertise</button>
+        <br><br>
+        <button onclick="simulateAd(true)">TEST: Simulate Completed Ads</button>
+        <button onclick="simulateAd(false)">TEST: Simulate Bypass/No Completion</button>
+        <p>Replace the button above with your real Linkvertise link after creating it!</p>
+    </div>
+
+    <div id="generate" style="display:none;">
+        <h1>Your Key</h1>
+        <div id="result"></div>
+        <br><a href="#home">Back to home</a>
+    </div>
+
+    <div id="validate" style="display:none;">
+        <h1>Validate Your Key</h1>
+        <input type="text" id="keyInput" placeholder="Paste your key here">
+        <button onclick="validateKey()">Check</button>
+        <div id="valResult"></div>
+        <br><a href="#home">Back to home</a>
+    </div>
+
+    <script>
+        // URL hash navigation + check on load
+        function showPage() {
+            document.getElementById('home').style.display = 'none';
+            document.getElementById('generate').style.display = 'none';
+            document.getElementById('validate').style.display = 'none';
+
+            if (window.location.hash === '#generate' || window.location.search.includes('success=')) {
+                document.getElementById('generate').style.display = 'block';
+                generateKeyIfValid();
+            } else if (window.location.hash === '#validate') {
+                document.getElementById('validate').style.display = 'block';
+            } else {
+                document.getElementById('home').style.display = 'block';
+            }
+        }
+
+        window.onhashchange = showPage;
+        window.onload = showPage;
+
+        // Test simulation
+        function simulateAd(completed) {
+            if (completed) {
+                window.location.href = window.location.pathname + '?success=true#generate';
+            } else {
+                window.location.href = window.location.pathname + '#generate';
+            }
+        }
+
+        // Generate key only if success param present
+        function generateKeyIfValid() {
+            const params = new URLSearchParams(window.location.search);
+            const success = params.get('success');
+
+            if (success === 'true') {
+                const uuid = crypto.randomUUID();
+                const exp = Date.now() + 86400000; // 24 hours - change if you want shorter/longer
+                const keyData = { id: uuid, exp: exp };
+                const key = btoa(JSON.stringify(keyData));
+
+                document.getElementById('result').innerHTML = `
+                    <p>Key generated successfully!</p>
+                    <div class="key">${key}</div>
+                    <p>Copy it and use in your script. Valid for 24 hours.</p>
+                `;
+            } else {
+                document.getElementById('result').innerHTML = '<p class="error">You didn\'t complete the Linkvertise steps properly. Go back and try the link again!</p>';
+            }
+        }
+
+        // Validate key
+        function validateKey() {
+            const key = document.getElementById('keyInput').value.trim();
+            const resultDiv = document.getElementById('valResult');
+            
+            if (!key) {
+                resultDiv.innerHTML = '<p class="invalid">Enter a key!</p>';
+                return;
+            }
+
+            try {
+                const decoded = JSON.parse(atob(key));
+                if (decoded.exp && Date.now() < decoded.exp) {
+                    const hoursLeft = Math.round((decoded.exp - Date.now()) / 3600000);
+                    resultDiv.innerHTML = `<p class="valid">Key is VALID! Expires in ${hoursLeft} hours.</p>`;
+                } else {
+                    resultDiv.innerHTML = '<p class="invalid">Key expired or invalid.</p>';
+                }
+            } catch (e) {
+                resultDiv.innerHTML = '<p class="invalid">Invalid key format.</p>';
+            }
+        }
+    </script>
+
+</body>
+</html>
